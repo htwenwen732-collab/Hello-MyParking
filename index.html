@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>假日活動停車攻略小幫手（通用範例）｜Vibe Coding 實戰範例</title>
+
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 引入 Google Fonts Noto Sans TC 提升繁體中文閱讀體驗 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Microsoft JhengHei"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#172554',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 自訂平滑捲動與微動畫效果 */
+    html {
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.95) translateY(6px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 手風琴收合平滑過渡（使用 grid-template-rows trick） */
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.32s ease-out;
+    }
+
+    .accordion-content.open {
+      grid-template-rows: 1fr;
+    }
+
+    .accordion-inner {
+      overflow: hidden;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-brand-600 selection:text-white">
+
+  <!-- Toast 提示訊息容器 -->
+  <div id="toast" role="status" aria-live="polite"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div
+      class="bg-slate-900/95 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 border border-slate-700 whitespace-nowrap">
+      <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+        viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-message">已複製到剪貼簿</span>
+    </div>
+  </div>
+
+  <!-- 主容器：Mobile-First 卡片式版面，電腦版自動置中並保持最佳行動閱讀寬度 -->
+  <div
+    class="max-w-lg mx-auto min-h-screen flex flex-col bg-slate-50 shadow-sm sm:my-6 sm:rounded-3xl sm:overflow-hidden sm:border sm:border-slate-200">
+
+    <!-- ==================== 1. 頁首區塊 (Header) ==================== -->
+    <header
+      class="bg-gradient-to-br from-slate-900 via-brand-900 to-blue-800 text-white px-5 pt-7 pb-8 rounded-b-3xl shadow-md relative overflow-hidden">
+      <!-- 背景幾何光暈裝飾 -->
+      <div class="absolute -top-12 -right-12 w-44 h-44 bg-blue-400/15 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute bottom-0 left-4 w-32 h-32 bg-emerald-400/10 rounded-full blur-xl pointer-events-none"></div>
+
+      <!-- 課程標籤 -->
+      <div
+        class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/25 px-3 py-1.5 rounded-full text-xs font-bold tracking-wide text-blue-50 mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Vibe Coding 實戰範例 • 通用模板</span>
+      </div>
+
+      <!-- 主標題與副標題 -->
+      <h1 class="text-2xl sm:text-3xl font-black tracking-tight leading-snug mb-1.5">
+        假日活動停車攻略小幫手
+      </h1>
+      <p class="text-blue-100 text-sm sm:text-base font-medium leading-relaxed mb-6">
+        示範場域週邊｜假日路邊車格與接送黃線指南（範例）
+      </p>
+
+      <!-- 目的地導航主操作按鈕群 -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <a href="https://maps.google.com/?q=示范場域入口" target="_blank" rel="noopener noreferrer"
+          class="flex-1 bg-white text-brand-900 hover:bg-blue-50 active:scale-[0.99] transition-all font-bold text-base py-3.5 px-4 rounded-2xl shadow-lg flex items-center justify-center gap-2">
+          <svg class="w-5 h-5 text-rose-600 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 010-5 2.5 2.5 0 010 5z" />
+          </svg>
+          <span>一鍵導航至示範場域</span>
+        </a>
+
+        <button id="btn-copy-classroom" type="button"
+          class="bg-brand-900/70 hover:bg-brand-900/90 active:scale-[0.99] text-white border border-white/25 font-semibold text-sm py-3.5 px-4 rounded-2xl transition-all flex items-center justify-center gap-1.5 shrink-0">
+          <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"
+            aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+          </svg>
+          <span>複製網址</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 主要內容區 ==================== -->
+    <main class="flex-1 px-4 py-6 space-y-6">
+
+      <!-- ==================== 2. 停車區域快速卡片 (Parking Zones) ==================== -->
+      <section aria-label="停車區域導航">
+
+        <!-- 卡片 A：區域 A（假日路邊車格範例） -->
+        <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 space-y-3.5 mb-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span
+                class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-lg mb-1.5">
+                區域 A • 假日路邊車格範例
+              </span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                範例路段一 &amp; 範例路段二 路邊車格
+              </h3>
+            </div>
+            <div
+              class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 font-black text-lg flex items-center justify-center border border-emerald-200 shrink-0"
+              aria-hidden="true">
+              P
+            </div>
+          </div>
+
+          <p class="text-sm text-slate-600 leading-relaxed">
+            鄰近場域步行可達範圍，部分路段可能採「平日收費、假日免收」或依現場牌面規定辦理；停放前請務必確認該格位旁收費告示牌。
+          </p>
+
+          <!-- 快速雙路段導航按鈕 -->
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <a href="https://www.google.com/maps/search/?api=1&query=%E7%AF%84%E4%BE%8B%E8%B7%AF%E6%AE%B5%E4%B8%80" target="_blank"
+              rel="noopener noreferrer"
+              class="bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-950 border border-emerald-300 font-bold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+                viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>範例路段一（北側／巷口一帶示範）</span>
+            </a>
+
+            <a href="https://www.google.com/maps/search/?api=1&query=%E7%AF%84%E4%BE%8B%E8%B7%AF%E6%AE%B5%E4%BA%8C"
+              target="_blank" rel="noopener noreferrer"
+              class="bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-950 border border-emerald-300 font-bold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-emerald-700 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+                viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>範例路段二（假日車格示範）</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- 卡片 B：區域 B（接送黃線區範例） -->
+        <article class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block bg-amber-100 text-amber-900 text-xs font-bold px-2.5 py-1 rounded-lg mb-1.5">
+                區域 B • 接送黃線區範例
+              </span>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                示範場域接送黃線區
+              </h3>
+            </div>
+            <div
+              class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 font-black text-base flex items-center justify-center border border-amber-200 shrink-0"
+              aria-hidden="true">
+              黃線
+            </div>
+          </div>
+
+          <!-- 明確路段限制防呆提醒框 -->
+          <div class="bg-amber-50/90 border border-amber-300 rounded-xl p-3 flex items-start gap-2.5" role="alert">
+            <span class="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">⚠️</span>
+            <p class="text-xs sm:text-sm font-bold text-amber-950 leading-relaxed">
+              接送黃線區集中於<span class="underline decoration-amber-600 decoration-2 underline-offset-2">指定側門一</span>與<span
+                class="underline decoration-amber-600 decoration-2 underline-offset-2">指定側門二</span>，<span
+                class="text-rose-700">主幹道側車流量大或非開放路段，請依現場標誌勿違規停放。</span>
+            </p>
+          </div>
+
+          <!-- 雙精準導航按鈕 -->
+          <div class="grid grid-cols-1 gap-2.5 pt-1">
+            <a href="https://www.google.com/maps/search/?api=1&query=%E7%A4%BA%E7%AF%84%E5%A0%B4%E5%9F%9F%E5%81%9C%E8%BB%8A%E5%8D%80%E4%B8%80" target="_blank"
+              rel="noopener noreferrer"
+              class="w-full bg-amber-100/80 hover:bg-amber-200/80 active:scale-[0.99] text-amber-950 border border-amber-400 font-bold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-amber-800 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+                viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+              <span>接送黃線導航（指定側門一範例）</span>
+            </a>
+
+            <a href="https://www.google.com/maps/search/?api=1&query=%E7%A4%BA%E7%AF%84%E5%A0%B4%E5%9F%9F%E5%81%9C%E8%BB%8A%E5%8D%80%E4%BA%8C" target="_blank"
+              rel="noopener noreferrer"
+              class="w-full bg-amber-100/80 hover:bg-amber-200/80 active:scale-[0.99] text-amber-950 border border-amber-400 font-bold text-sm py-3.5 px-4 rounded-xl transition-all flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 text-amber-800 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"
+                viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+              <span>接送黃線導航（指定側門二範例）</span>
+            </a>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== 3. 互動式「現場停放 3 秒檢查清單」 ==================== -->
+      <section aria-labelledby="checklist-heading"
+        class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/90 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 id="checklist-heading" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>現場停放 3 秒檢查清單</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">下車前逐一點擊勾選確認（自動記憶狀態）</p>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="progress-badge"
+              class="text-xs font-extrabold bg-brand-100 text-brand-800 px-2.5 py-1 rounded-full" aria-live="polite">
+              0 / 4
+            </span>
+            <button id="btn-reset-checklist" type="button"
+              class="text-xs font-semibold text-slate-500 hover:text-slate-800 underline underline-offset-2 px-1.5 py-1 rounded-lg transition-colors">
+              重置勾選
+            </button>
+          </div>
+        </div>
+
+        <!-- 進度條 -->
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden" role="progressbar"
+          aria-labelledby="checklist-heading" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0"
+          id="progress-bar-wrapper">
+          <div id="progress-bar" class="h-full bg-brand-600 transition-all duration-300 rounded-full"
+            style="width: 0%;"></div>
+        </div>
+
+        <!-- 4 項互動勾選項目（由 JS 動態渲染） -->
+        <div id="checklist-items" class="space-y-2.5"></div>
+
+        <!-- 全部勾選完成徽章 -->
+        <div id="completion-banner"
+          class="hidden animate-pop-in bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-4 rounded-2xl shadow-md text-center"
+          role="status">
+          <p class="font-bold text-base tracking-wide">
+            ✅ 檢查完成！已確認現場標誌，安心前往參加活動 ✨
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== 4. Vibe Coding 教學彩蛋區塊 (Accordion) ==================== -->
+      <section aria-labelledby="easter-egg-heading"
+        class="bg-slate-900 text-slate-100 rounded-2xl shadow-md overflow-hidden border border-slate-800">
+        <button type="button" id="accordion-trigger" aria-expanded="false" aria-controls="accordion-panel"
+          class="w-full text-left px-4 sm:px-5 py-4 flex items-center justify-between gap-3 hover:bg-slate-800/70 active:bg-slate-800 transition-colors">
+          <span id="easter-egg-heading" class="font-bold text-sm sm:text-base text-teal-300 leading-snug">
+            💡 Vibe Coding 課堂彩蛋：這個網頁怎麼用 AI 做出來的？
+          </span>
+          <span id="accordion-icon"
+            class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 transition-transform duration-300"
+            aria-hidden="true">
+            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </span>
+        </button>
+
+        <div id="accordion-panel" class="accordion-content" role="region" aria-labelledby="accordion-trigger">
+          <div class="accordion-inner">
+            <div
+              class="px-4 sm:px-5 pb-5 pt-1 space-y-4 border-t border-slate-800 text-sm text-slate-300 leading-relaxed">
+              <p>
+                在 <strong class="text-white">Vibe Coding</strong> 開發流程中，我們不需要先背誦語法，而是專注於把「真實生活痛點」拆解成清晰的<strong
+                  class="text-teal-300">結構化指令（Prompt）</strong>，讓 AI 一次產出零依賴、打開即用的單一 HTML 網頁應用程式（Single-File Web App）。
+              </p>
+
+              <!-- Prompt 結構公式 -->
+              <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    通用 Prompt 結構公式
+                  </span>
+                  <button id="btn-copy-formula" type="button"
+                    class="text-xs bg-slate-700 hover:bg-slate-600 text-white font-semibold px-2.5 py-1 rounded-lg transition-colors">
+                    複製公式
+                  </button>
+                </div>
+                <p id="formula-text"
+                  class="font-mono text-xs sm:text-sm text-teal-200 bg-slate-950/60 p-2.5 rounded-lg border border-slate-700/70">
+                  【情境與目標】＋【關鍵資訊與限制條件】＋【手機端互動功能需求】＋【法規與風險查證提醒】
+                </p>
+              </div>
+
+              <!-- 課堂實戰完整 Prompt 範例 -->
+              <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-emerald-300">
+                    課堂實戰練習 Prompt（點擊直接複製）
+                  </span>
+                  <button id="btn-copy-prompt" type="button"
+                    class="text-xs bg-teal-600 hover:bg-teal-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-lg shadow transition-all flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"
+                      aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                    </svg>
+                    <span>一鍵複製範例</span>
+                  </button>
+                </div>
+
+                <pre id="sample-prompt-text"
+                  class="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-slate-950/70 p-3 rounded-xl border border-slate-700/70 leading-relaxed">請幫我設計一個適合手機瀏覽的單一 HTML 網頁小工具，主題為「假日活動停車攻略小幫手」。
+1. 對象與情境：給假日開車前往「示範場域」附近參加活動的人員在車上快速查看。
+2. 核心功能與精準限制：提供地圖導航按鈕，包含範例路段一與範例路段二停車區；接送黃線區則標示指定側門並提醒避開限制路段，附上可記憶勾選狀態的「現場停放 3 秒檢查清單」。
+3. 風格要求：採用清爽高對比卡片式設計，戶外陽光下單手操作也清晰易讀。
+4. 風險防呆：務必在明顯處提醒「實際停車規定與收費時段請以現場告示牌與主管機關公告為準」。</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 5. 頁尾免責與合規提醒 (Footer) ==================== -->
+    <footer class="bg-slate-200/70 border-t border-slate-200 px-5 py-5 text-center space-y-2">
+      <p class="text-xs sm:text-sm font-bold text-slate-700 leading-relaxed">
+        ⚠️ 實際停車規定與收費時段請一律以現場交通標誌、告示牌及當地停車管理單位最新公告為準。
+      </p>
+      <p class="text-[11px] text-slate-500">
+        Vibe Coding 網頁程式設計示範 • 通用去敏感化範例
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- ==================== JavaScript 互動邏輯 ==================== -->
+  <script>
+    'use strict';
+
+    /* ── 檢查清單資料定義 ── */
+    const CHECKLIST_DATA = [
+      {
+        id: 'check-1',
+        title: '路邊車格：下車前確認路邊收費牌面與收費時段規定再停放。',
+        tag: '路邊車格'
+      },
+      {
+        id: 'check-2',
+        title: '接送黃線：僅停放指定開放側門路段（避開限制路段），並確認附牌註明開放時段。',
+        tag: '接送黃線'
+      },
+      {
+        id: 'check-3',
+        title: '安全紅線區：避開紅線、場域出入口、消防通道及路口轉角限制範圍。',
+        tag: '安全合規'
+      },
+      {
+        id: 'check-4',
+        title: '抵達時間建議：假日車位較搶手，建議提早 10～15 分鐘抵達找位；若停滿可改停合法收費停車場。',
+        tag: '準時抵達'
+      }
+    ];
+
+    const STORAGE_KEY = 'demo_parking_checklist_template_v1';
+    const DEMO_NAV_URL = 'https://maps.google.com/?q=示范場域入口';
+    let checkedState = {};
+
+    /* ── localStorage 讀寫 ── */
+    function loadChecklistState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) checkedState = JSON.parse(saved);
+      } catch (e) {
+        console.warn('無法讀取 localStorage:', e);
+        checkedState = {};
+      }
+    }
+
+    function saveChecklistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(checkedState));
+      } catch (e) {
+        console.warn('無法寫入 localStorage:', e);
+      }
+    }
+
+    /* ── 切換單一項目 ── */
+    function toggleChecklistItem(id) {
+      checkedState[id] = !checkedState[id];
+      saveChecklistState();
+      renderChecklist();
+    }
+
+    /* ── 重置 ── */
+    function resetChecklist() {
+      checkedState = {};
+      saveChecklistState();
+      renderChecklist();
+      showToast('已重置所有檢查項目');
+    }
+
+    /* ── 渲染清單（使用 DocumentFragment 減少重繪） ── */
+    function renderChecklist() {
+      const container = document.getElementById('checklist-items');
+      const progressBadge = document.getElementById('progress-badge');
+      const progressBar = document.getElementById('progress-bar');
+      const progressWrapper = document.getElementById('progress-bar-wrapper');
+      const completionBanner = document.getElementById('completion-banner');
+      if (!container) return;
+
+      const fragment = document.createDocumentFragment();
+      let completedCount = 0;
+
+      CHECKLIST_DATA.forEach((item, index) => {
+        const isChecked = Boolean(checkedState[item.id]);
+        if (isChecked) completedCount++;
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.setAttribute('aria-pressed', String(isChecked));
+        row.setAttribute('aria-label', `項目 ${index + 1}：${item.tag} — ${item.title}`);
+        row.className = [
+          'w-full text-left p-3.5 rounded-xl border transition-all duration-200 flex items-start gap-3 active:scale-[0.99]',
+          isChecked
+            ? 'bg-emerald-50/70 border-emerald-500/60 shadow-xs'
+            : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200'
+        ].join(' ');
+
+        row.innerHTML = `
+          <div class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${isChecked
+            ? 'bg-emerald-600 text-white shadow-xs'
+            : 'bg-white border-2 border-slate-300 text-transparent'
+          }" aria-hidden="true">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isChecked ? 'bg-emerald-200/70 text-emerald-950' : 'bg-slate-200/80 text-slate-600'
+          }">
+                0${index + 1} • ${item.tag}
+              </span>
+            </div>
+            <p class="text-sm font-semibold leading-snug transition-all ${isChecked ? 'text-slate-500 line-through decoration-emerald-600/70 decoration-2' : 'text-slate-800'
+          }">
+              ${item.title}
+            </p>
+          </div>
+        `;
+
+        row.addEventListener('click', () => toggleChecklistItem(item.id));
+        fragment.appendChild(row);
+      });
+
+      container.replaceChildren(fragment);
+
+      const total = CHECKLIST_DATA.length;
+      const percentage = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+
+      if (progressBadge) progressBadge.textContent = `${completedCount} / ${total}`;
+      if (progressBar) progressBar.style.width = `${percentage}%`;
+      if (progressWrapper) progressWrapper.setAttribute('aria-valuenow', String(completedCount));
+
+      if (completionBanner) {
+        completionBanner.classList.toggle('hidden', !(completedCount === total && total > 0));
+      }
+    }
+
+    /* ── Toast 提示 ── */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+      if (!toast || !toastMsg) return;
+
+      toastMsg.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    /* ── 複製到剪貼簿（現代 API 優先，execCommand 降級備案） ── */
+    function copyText(text, successMessage = '已複製到剪貼簿！') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMessage))
+          .catch(() => copyFallback(text, successMessage));
+      } else {
+        copyFallback(text, successMessage);
+      }
+    }
+
+    function copyFallback(text, successMessage) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast(successMessage);
+      } catch (err) {
+        console.error('複製失敗:', err);
+        showToast('複製失敗，請手動選取複製');
+      }
+    }
+
+    /* ── 手風琴開合 ── */
+    function toggleAccordion() {
+      const panel = document.getElementById('accordion-panel');
+      const trigger = document.getElementById('accordion-trigger');
+      const icon = document.getElementById('accordion-icon');
+      if (!panel || !trigger) return;
+
+      const isOpen = panel.classList.toggle('open');
+      trigger.setAttribute('aria-expanded', String(isOpen));
+      if (icon) icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    /* ── 事件綁定（DOMContentLoaded 後統一掛載） ── */
+    document.addEventListener('DOMContentLoaded', () => {
+      // 初始化清單
+      loadChecklistState();
+      renderChecklist();
+
+      // 頁首複製示範導航網址
+      document.getElementById('btn-copy-classroom')
+        ?.addEventListener('click', () =>
+          copyText(DEMO_NAV_URL, '已複製示範導航網址！'));
+
+      // 重置清單
+      document.getElementById('btn-reset-checklist')
+        ?.addEventListener('click', resetChecklist);
+
+      // 複製 Prompt 公式
+      document.getElementById('btn-copy-formula')
+        ?.addEventListener('click', () => {
+          const el = document.getElementById('formula-text');
+          if (el) copyText(el.textContent.trim(), '已複製 Prompt 結構公式！');
+        });
+
+      // 複製完整 Prompt 範例
+      document.getElementById('btn-copy-prompt')
+        ?.addEventListener('click', () => {
+          const el = document.getElementById('sample-prompt-text');
+          if (el) copyText(el.textContent.trim(), '已複製完整實戰 Prompt 範例！');
+        });
+
+      // 手風琴
+      document.getElementById('accordion-trigger')
+        ?.addEventListener('click', toggleAccordion);
+    });
+  </script>
+</body>
+
+</html>
